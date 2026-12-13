@@ -5,6 +5,7 @@ import org.route.common.Money;
 import org.route.model.Category;
 import org.route.model.Product;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
+@Repository
 public class InMemoryProductRepository implements ProductRepository{
 
     private final Map<String, Product> storage = new ConcurrentHashMap<>(); // for thread-safe collection access

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Aspect
 public class ExecutionLog {
 
-    @Around("execution(* org.route.service.ProductService.*(..)))")
+    @Around("execution(* org.route.service.ProductService.*(..))")
     public Object executeLog(ProceedingJoinPoint jp) throws Throwable {
         String op = jp.getSignature().toShortString();
         System.out.println(op + " Started");

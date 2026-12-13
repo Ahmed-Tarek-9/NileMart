@@ -7,43 +7,20 @@ import org.route.service.ProductService;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 
 public class Main {
     public static void main(String[] args){
+        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {
+            ProductService productService = context.getBean(ProductService.class);
 
-        //        var context = new ClassPathXmlApplicationContext("beans.xml");
+            System.out.println("2 x Fast Charger 20W: " + productService.getPrice("ACC-CHG-20W", 2));
+            System.out.println("Categories (EnumMap order): " + productService.groupByCategory().keySet());
+            System.out.println("Out of stock: " + productService.search(p -> p.getStockQuantity() == 0));
 
-
-//        StandardPricingService standard = context.getBean(StandardPricingService.class);
-//        StandardPricingService standard2 = context.getBean(StandardPricingService.class);
-
-//        ProductService p = context.getBean(ProductService.class);
-//
-//        System.out.println(p);
-
-        var context = new AnnotationConfigApplicationContext(AppConfig.class);
-//        var context2 = new AnnotationConfigApplicationContext(AppConfig.class);
-
-//        StandardPricingService standard = context.getBean(StandardPricingService.class);
-//        StandardPricingService standard2 = context2.getBean(StandardPricingService.class);
-
-//        System.out.println(standard == standard2);
-//        ProductService p = context.getBean(ProductService.class);
-//        System.out.println(standard);
-
-        ProductService productService = context.getBean(ProductService.class);
-
-        System.out.println(productService);
-
-        Product product = new Product(
-                "ACC-CHG-20W",
-                "Fast Charger 20W",
-                BigDecimal.valueOf(650),
-                Category.ELECTRONICS,
-                40
-        );
-
-        System.out.println(productService.getPrice("PH-SAM-S25", 2));
-
+            System.out.println("\n--- Bean Definition Names ---");
+            Arrays.stream(context.getBeanDefinitionNames())
+                    .forEach(System.out::println);
+        }
     }
 }

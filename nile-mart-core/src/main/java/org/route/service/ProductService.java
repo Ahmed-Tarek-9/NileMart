@@ -1,5 +1,6 @@
 package org.route.service;
 
+import lombok.RequiredArgsConstructor;
 import org.route.common.Check;
 import org.route.common.exceptions.NotFoundException;
 import org.route.common.exceptions.OutOfStockException;
@@ -13,17 +14,12 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-
+@Service
+@RequiredArgsConstructor
 public class ProductService {
 
     private final ProductRepository productRepository;
     private final PricingService pricingService;
-
-    public ProductService (ProductRepository productRepository,
-                          PricingService pricingService) {
-        this.productRepository = productRepository;
-        this.pricingService = pricingService;
-    }
 
     public List<Product> findAll() {
         return productRepository.findAll()
