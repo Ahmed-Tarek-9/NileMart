@@ -1,13 +1,20 @@
 package org.route.repository;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.route.common.Money;
+import org.route.common.exceptions.StoreException;
 import org.route.model.Category;
 import org.route.model.Product;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Repository;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,19 +26,39 @@ public class InMemoryProductRepository implements ProductRepository{
 
     private final Map<String, Product> storage = new ConcurrentHashMap<>(); // for thread-safe collection access
 
-    public InMemoryProductRepository() {
-        initSeedData();
+    @PostConstruct
+    public void loadCatalog() {
+        InputStream in = getClass().getResourceAsStream("/products.csv");
+        if (in == null) {
+            throw new StoreException("The catalog could not be loaded.");
+        }
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            reader.readLine();
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] parts = line.split(",");
+                String sku = parts[0].trim();
+                String name = parts[1].trim();
+                Category category = Category.valueOf(parts[2].trim());
+                BigDecimal price = Money.scale(new BigDecimal(parts[3].trim()));
+                int stock = Integer.parseInt(parts[4].trim());
+                save(new Product(sku, name, price, category, stock));
+            }
+
+            System.out.println("Catalog loaded: " + storage.size() + " products.");
+        } catch (IOException e) {
+            throw new StoreException("The catalog could not be loaded.", e);
+        }
     }
 
-    public void initSeedData() {
-        save(new Product("PH-X5-128", "Smartphone X5 128GB", Money.of("16000.00"), Category.ELECTRONICS, 12));
-        save(new Product("ACC-CHG-20W", "Fast Charger 20W", Money.of("650.00"), Category.ELECTRONICS, 40));
-        save(new Product("ACC-BUDS-6", "Wireless Earbuds", Money.of("1100.00"), Category.ELECTRONICS, 8));
-        save(new Product("FSH-GAL-001", "Cotton Galabeya", Money.of("900.00"), Category.FASHION, 25));
-        save(new Product("HOM-PAN-28", "Non-stick Frying Pan 28cm", Money.of("1200.00"), Category.HOME_KITCHEN, 3));
-        save(new Product("HOM-SPC-RCK", "Wooden Spice Rack", Money.of("750.00"), Category.HOME_KITCHEN, 10));
-        save(new Product("BTY-SUN-50", "Sun Cream SPF50", Money.of("350.00"), Category.BEAUTY, 0));
-        save(new Product("BK-CAI-TRI", "The Cairo Trilogy", Money.of("450.00"), Category.BOOKS, 15));
+    @PreDestroy
+    public void closeCatalog() {
+        System.out.println("Catalog closed.");
     }
 
     @Override

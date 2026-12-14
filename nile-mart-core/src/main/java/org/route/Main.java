@@ -1,6 +1,8 @@
 package org.route;
 
+import org.route.cart.ShoppingCart;
 import org.route.common.Money;
+import org.route.common.exceptions.OutOfStockException;
 import org.route.config.AppConfig;
 import org.route.model.*;
 import org.route.notification.NotificationSender;
@@ -44,6 +46,34 @@ public class Main {
 
             System.out.println("Without email (SMS only)");
             senders.forEach(s -> s.send(noEmail, "Order NM-20261213-00002 confirmed. Total 1,000.00 EGP"));
+
+            System.out.println("\n--- Scopes & ShoppingCart ---");
+            boolean sameService = context.getBean(ProductService.class) == context.getBean(ProductService.class);
+            boolean sameCart = context.getBean(ShoppingCart.class) == context.getBean(ShoppingCart.class);
+            System.out.println("ProductService singleton (same instance?): " + sameService + " (Expected: true)");
+            System.out.println("ShoppingCart prototype   (same instance?): " + sameCart + " (Expected: false)");
+
+            ShoppingCart cart1 = context.getBean(ShoppingCart.class);
+            cart1.open(1, ahmed);
+            cart1.addItem("ACC-CHG-20W", 2);
+            cart1.addItem("FSH-GAL-001", 1);
+
+            ShoppingCart cart2 = context.getBean(ShoppingCart.class);
+            cart2.open(2, noEmail);
+
+            System.out.println("Cart 1 view: " + cart1.view());
+            System.out.println("Cart 2 empty (separate cart?): " + cart2.isEmpty() + " (Expected: true)");
+
+            try {
+                cart1.addItem("BTY-SUN-50", 1);
+            } catch (OutOfStockException e) {
+                System.out.println("Expected (out of stock): " + e.getMessage());
+            }
+            try {
+                cart1.addItem("HOM-PAN-28", 4);
+            } catch (OutOfStockException e) {
+                System.out.println("Expected (exceeds stock): " + e.getMessage());
+            }
         }
     }
 }
