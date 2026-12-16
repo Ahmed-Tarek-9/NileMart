@@ -1,6 +1,7 @@
 package org.route.console;
 
 import lombok.RequiredArgsConstructor;
+import org.route.cart.CartRegistry;
 import org.route.cart.CartView;
 import org.route.cart.LineView;
 import org.route.cart.ShoppingCart;
@@ -25,12 +26,9 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 public class StoreConsole {
 
-    private final Supplier<ShoppingCart> cartFactory;
+    private final CartRegistry cartRegistry;
     private final ProductService productService;
     private final CheckoutService checkoutService;
-
-    private final Map<Integer, ShoppingCart> carts = new LinkedHashMap<>(); // keeps console carts in the same insertion order
-    private int nextCartNumber = 1;
 
     public void run() {
         Scanner scanner = new Scanner(System.in);
@@ -90,15 +88,12 @@ public class StoreConsole {
         String email = scanner.nextLine();
 
         Customer customer = new Customer(fullName, phone, email);
-        ShoppingCart cart = cartFactory.get();
-        int number = nextCartNumber++;
-        cart.open(number, customer);
-        carts.put(number, cart);
-        System.out.println("Cart " + number + " created for " + customer.fullName() + ".");
+        ShoppingCart cart = cartRegistry.open(customer);
+        System.out.println("Cart " + cart.getNumber() + " created for " + cart.getCustomer().fullName() + ".");
     }
 
     private void addProductToCart(Scanner scanner) {
-        ShoppingCart cart = getCart(readInt(scanner, "Cart number: "));
+        ShoppingCart cart = cartRegistry.get(readInt(scanner, "Cart number: "));
         System.out.println("Product SKU: ");
         String sku = scanner.nextLine().trim();
         int qty = readInt(scanner, "Quantity: ");
@@ -109,7 +104,7 @@ public class StoreConsole {
     }
 
     private void showCart(Scanner scanner) {
-        ShoppingCart cart = getCart(readInt(scanner, "Cart number: "));
+        ShoppingCart cart = cartRegistry.get(readInt(scanner, "Cart number: "));
         CartView view = cart.view();
         System.out.println("\nCart #" + view.number() + " - " + view.customer().fullName() + " (" + view.customer().phone()
                 + (view.customer().email() != null ? ", " + view.customer().email() : "") + ")"
@@ -128,7 +123,7 @@ public class StoreConsole {
     }
 
     private void checkoutCart(Scanner scanner) {
-        ShoppingCart cart = getCart(readInt(scanner, "Cart number: "));
+        ShoppingCart cart = cartRegistry.get(readInt(scanner, "Cart number: "));
         Governorate governorate = readGovernorate(scanner);
 
         Quote quote = checkoutService.quote(cart, governorate);
@@ -145,13 +140,6 @@ public class StoreConsole {
         }
         Order order = checkoutService.placeOrder(cart, governorate);
         System.out.println("Order " + order.orderNumber() + " placed! Total: " + Money.format(order.total()) + " EGP");
-    }
-
-    private ShoppingCart getCart(int number) {
-        return Check.found(
-                Optional.ofNullable(carts.get(number)),
-                () -> new NotFoundException("Cart " + number + " was not found.")
-        );
     }
 
     private int readInt(Scanner scanner, String prompt) {
